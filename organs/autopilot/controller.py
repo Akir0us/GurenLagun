@@ -57,6 +57,7 @@ except Exception:
     class _FallbackCommon:
         """Standalone local state backend when external hook plugin is not installed."""
 
+        is_standalone = True
         _STATE_FILE = get_app_dir() / 'data' / 'control_state.json'
         _HANDOFF_FILE = get_app_dir() / 'tmp' / 'handoff.md'
 
@@ -565,7 +566,7 @@ def execute_deck_action(
         conv_id, tx_path, _ = _find_latest_antigravity_session()
         out_path = str(payload.get("out_path") or "")
         cap = None
-        if tx_path:
+        if tx_path or getattr(_agy_common, "is_standalone", False):
             cap = _agy_common.build_auto_compact_capsule(
                 transcript_path=tx_path,
                 workspace_paths=[],
