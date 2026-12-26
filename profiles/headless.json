@@ -1,0 +1,11 @@
+{
+  "name": "headless",
+  "avatar_enabled": false,
+  "animations_enabled": false,
+  "console_enabled": false,
+  "ide_bridge_enabled": true,
+  "autopilot_enabled": true,
+  "host_link_enabled": false,
+  "follow_ide_typing": false,
+  "tooltips_enabled": false
+}

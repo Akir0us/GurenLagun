@@ -1,0 +1,11 @@
+{
+  "name": "full",
+  "avatar_enabled": true,
+  "animations_enabled": true,
+  "console_enabled": true,
+  "ide_bridge_enabled": true,
+  "autopilot_enabled": true,
+  "host_link_enabled": false,
+  "follow_ide_typing": true,
+  "tooltips_enabled": true
+}
