@@ -1,4 +1,4 @@
-"""Win32 window tracker & chat-composer input bridge for Antigravity IDE (`Antigravity.exe`).
+"""Win32 window tracker & chat-composer input bridge for Antigravity (`Antigravity.exe`).
 
 Responsibilities:
 1. Locate the main visible `Antigravity.exe` (`Chrome_WidgetWin_1`) window via Win32 `EnumWindows`

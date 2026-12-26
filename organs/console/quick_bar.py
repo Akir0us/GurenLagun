@@ -3,7 +3,7 @@
 Uses `WS_EX_NOACTIVATE` (`0x08000000`) so clicking any control NEVER steals keyboard focus
 from `Antigravity.exe`. Renders a 4-zone retro obsidian console (visor telemetry, 5-speed
 gated T-handle gearbox, aviation БУСТ + TURBO BANANA bay, route rockers + memory toggles
-including 1-click ПИЛОТ auto-relay) with collapsible 8-role skills drawer (`<= 336 px`).
+including 1-click ПИЛОТ auto-relay) (`215x218 px`).
 """
 from __future__ import annotations
 
@@ -63,18 +63,6 @@ MODE_SPECS: List[Tuple[str, str, str, str]] = [
     ('Сейв', 'rom', 'compact_rom', HEX_CYAN),
 ]
 MODE_BUTTONS = [(t, k, a) for (t, _r, k, a) in MODE_SPECS]
-
-SKILL_SPECS: List[Tuple[str, str, str, str]] = [
-    ('Инженер', 'engineering', 'skill_engineering', HEX_YELLOW),
-    ('Аналитика', 'analytics', 'skill_analytics', HEX_GREEN),
-    ('Dev/IDE', 'dev', 'skill_dev', HEX_BLUE),
-    ('Юрист', 'legal', 'skill_legal', HEX_RED),
-    ('Финансы', 'finance', 'skill_finance', HEX_GREEN),
-    ('Дизайн', 'design', 'skill_design', '#f472b6'),
-    ('Щитки', 'hardware', 'skill_hardware', HEX_YELLOW),
-    ('Штурм', 'brainstorm', 'skill_brainstorm', HEX_CYAN),
-]
-SKILL_BUTTONS = [(t, k, a) for (t, _r, k, a) in SKILL_SPECS]
 
 _GEAR_TO_PRESET = {1: 'eco-agents', 2: 'eco-agents', 3: 'eco-agents', 4: 'smart-otk', 5: 'full-max'}
 _MODE_HITBOX = {
@@ -239,7 +227,7 @@ class AntigravityQuickBar:
         root: tk.Misc,
         on_slash: Callable[[str, Optional[Dict[str, Any]], str], None],
         on_mode: Callable[[str], None],
-        on_skill: Callable[[str], None],
+        on_skill: Optional[Callable[[str], None]] = None,
         on_close: Optional[Callable[[], None]] = None,
         on_move: Optional[Callable[[Optional[Tuple[int, int]]], None]] = None,
         custom_pos: Optional[Tuple[int, int]] = None,
@@ -371,21 +359,6 @@ class AntigravityQuickBar:
         self.auto_compact_key = self._proxies['auto_compact']
         self.reset_key = self._proxies['reset']
         self.reset_key.set_active(self.custom_pos is not None)
-        self.skills_toggle_btn = self._proxies['skills_toggle']
-
-        # Collapsible 8-role skills drawer (2 cols x 4 rows, height ~108 px -> total <= 316 px)
-        self.skills_frame = tk.Frame(
-            self.win, bg=BG_BODY, padx=3, pady=3,
-            highlightbackground=BG_RIM, highlightthickness=1,
-        )
-        for idx, (title, role, skey, accent) in enumerate(SKILL_SPECS):
-            r, c = divmod(idx, 2)
-            key = _ArcadeKeycap(
-                self.skills_frame, 93, 24, title, '', role, accent,
-                lambda k=skey: self.on_skill(k), icon_scale=1,
-            )
-            key.grid(row=r, column=c, padx=1, pady=1)
-            self._attach_tooltip(key, skey)
 
         self.hdr_menu = tk.Menu(
             self.win, tearoff=False, bg=BG_HEADER, fg=FG_TEXT,
@@ -914,9 +887,6 @@ class AntigravityQuickBar:
         if key == 'auto_compact':
             self._handle_auto_compact_toggle()
             return
-        if key == 'skills_toggle':
-            self.toggle_skills()
-            return
         if key == 'reset':
             self.reset_position()
             return
@@ -1038,7 +1008,6 @@ class AntigravityQuickBar:
         )
         self.hdr_menu.add_command(label='Подсветка приборки', command=lambda: self._dispatch_hit('headlight'))
         self.hdr_menu.add_command(label='Сбросить позицию', command=self.reset_position)
-        self.hdr_menu.add_command(label='Свернуть/развернуть роли', command=self.toggle_skills)
         if self.on_open_settings is not None:
             self.hdr_menu.add_separator()
             self.hdr_menu.add_command(label='⚙ Настройки и обновления…', command=self.on_open_settings)

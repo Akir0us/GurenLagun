@@ -13,13 +13,14 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core import APP_ID, APP_REPO_DEFAULT, APP_TITLE
+from core import APP_ID, APP_REPO_DEFAULT, APP_TITLE, get_app_dir, get_resource_dir
 from core.bus import SignalBus
 from core.config import load_profile
 from core.providers import load_env_config, mask_secret, save_env_config
 from core.settings import UserSettings, load_settings, save_settings
 from core.updater import is_newer_version, is_safe_external_url, parse_semver, validate_repo_slug
-from organs.autopilot.controller import GEAR_SPECS, _LocalMailbox, get_deck_status
+from organs.autopilot.controller import GEAR_SPECS, PRESET_MULTI_COMMANDS, _LocalMailbox, get_deck_status
+from organs.console.kitt_master_art import KITT_HITBOXES, render_kitt_master_panel
 from organs.console.logs_dialog import read_log_tail
 from organs.ide_bridge.monitors import pick_monitor
 
@@ -31,6 +32,8 @@ class TestGurenLagunStandalone(unittest.TestCase):
         self.assertEqual(APP_REPO_DEFAULT, 'Akir0us/GurenLagun')
         self.assertTrue((ROOT / 'assets' / 'icon.ico').is_file())
         self.assertTrue((ROOT / 'assets' / 'icon.png').is_file())
+        self.assertTrue(get_app_dir().is_dir())
+        self.assertTrue(get_resource_dir().is_dir())
 
     def test_zero_host_repo_imports(self) -> None:
         pat = re.compile(
@@ -118,6 +121,8 @@ class TestGurenLagunStandalone(unittest.TestCase):
         req = (ROOT / 'requirements.txt').read_text(encoding='utf-8')
         self.assertIn('numpy', req)
         self.assertIn('comtypes', req)
+        self.assertTrue((ROOT / 'packaging' / 'Install_GurenLagun.ps1').is_file())
+        self.assertTrue((ROOT / 'packaging' / 'Install_GurenLagun.bat').is_file())
 
     def test_signal_bus_and_controller(self) -> None:
         bus = SignalBus()
@@ -132,6 +137,60 @@ class TestGurenLagunStandalone(unittest.TestCase):
             mb = _LocalMailbox(mp)
             mb.submit('ping', origin='ui')
             self.assertEqual(get_deck_status(mailbox_path=mp)['mailbox']['queued'], 1)
+
+    def test_no_personal_skills_and_fallback_works(self) -> None:
+        self.assertNotIn('skills_toggle', KITT_HITBOXES)
+        for k in list(PRESET_MULTI_COMMANDS):
+            self.assertFalse(k.startswith('skill_'), f'Unexpected personal skill button: {k}')
+        img = render_kitt_master_panel(active_gear=4, pinned=False)
+        self.assertGreater(img.width, 150)
+
+        import importlib
+        import sys as _sys
+        from unittest.mock import patch
+        import organs.autopilot.controller as ctrl
+        orig_common = ctrl._agy_common
+        orig_sys_common = _sys.modules.get('common')
+        with tempfile.TemporaryDirectory() as td:
+            old_dir = pathlib.Path(td)
+            try:
+                with patch.dict('os.environ', {'DECK_HOOKS_DIR': str(old_dir / 'missing_hooks')}):
+                    _sys.modules['common'] = None  # force ImportError -> standalone _FallbackCommon
+                    importlib.reload(ctrl)
+                    ctrl._agy_common._STATE_FILE = old_dir / 'control_state.json'
+                    ctrl._agy_common._HANDOFF_FILE = old_dir / 'handoff.md'
+                    r1 = ctrl.execute_deck_action({'action': 'set_gear', 'gear': 3}, mailbox_path=old_dir / 'mb.json')
+                    self.assertTrue(r1['ok'])
+                    self.assertEqual(r1['mode']['gear'], 3)
+                    r2 = ctrl.execute_deck_action({'action': 'compact_rom'}, mailbox_path=old_dir / 'mb.json')
+                    self.assertTrue(r2['ok'])
+                    self.assertTrue(pathlib.Path(r2['capsule_path']).is_file())
+            finally:
+                if orig_sys_common is not None:
+                    _sys.modules['common'] = orig_sys_common
+                else:
+                    _sys.modules.pop('common', None)
+                ctrl._agy_common = orig_common
+                importlib.reload(ctrl)
+
+    def test_no_ide_term_in_user_texts(self) -> None:
+        ide_pat = re.compile(r'\bIDE\b')
+        hits = []
+        targets = [
+            ROOT / 'README.md',
+            ROOT / 'RELEASES.md',
+            ROOT / 'run.py',
+            *(ROOT / 'plugin').rglob('*'),
+            *(ROOT / 'organs' / 'console').rglob('*.py'),
+            *(ROOT / 'organs' / 'autopilot').rglob('*.py'),
+        ]
+        for p in targets:
+            if not p.is_file() or p.suffix.lower() not in {'.py', '.md', '.json'}:
+                continue
+            for i, ln in enumerate(p.read_text(encoding='utf-8').splitlines(), 1):
+                if ide_pat.search(ln):
+                    hits.append(f'{p.relative_to(ROOT)}:{i}: {ln.strip()}')
+        self.assertEqual(hits, [], f'Unexpected user-facing IDE mentions: {hits}')
 
     def test_run_py_flags_and_signature(self) -> None:
         txt = (ROOT / 'run.py').read_text(encoding='utf-8')

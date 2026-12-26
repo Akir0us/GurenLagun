@@ -35,7 +35,7 @@ def pick_monitor(
     mode: str = 'primary',
     ide_rect: Tuple[int, int, int, int] | None = None,
 ) -> Tuple[int, int, int, int]:
-    """Select target monitor: 'primary' (contains 0,0), 'ide' (contains IDE center), or 'left'."""
+    """Select target monitor: 'primary' (contains 0,0), 'ide' (contains Antigravity center), or 'left'."""
     if not monitors:
         return (0, 0, 1920, 1080)
     if mode == 'left':

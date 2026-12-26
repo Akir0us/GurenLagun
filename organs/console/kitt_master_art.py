@@ -59,7 +59,6 @@ _INNER_HITBOXES: Dict[str, Tuple[int, int, int, int]] = {
     '/compact': (97, 156, 125, 190),
     'autopilot': (128, 156, 156, 190),
     '/fractal': (159, 156, 188, 190),
-    'skills_toggle': (125, 194, 145, 205),
     'reset': (147, 194, 166, 205),
     'close': (168, 194, 188, 205),
 }
@@ -693,16 +692,15 @@ def render_kitt_master_panel(
         fractal_armed=fractal_armed, fractal_active=fractal_active,
     )
 
-    # Bottom status readout + 3 micro bezel keys: [Р] (skills), [⟲] (reset), [×] (close)
+    # Bottom status readout + 2 micro bezel keys: [⟲] (reset), [×] (close)
     if dash_lit:
-        dr.rectangle((9, 193, 122, 205), fill=(16, 28, 42, 255), outline=(54, 132, 172, 255))
+        dr.rectangle((9, 193, 144, 205), fill=(16, 28, 42, 255), outline=(54, 132, 172, 255))
     f_st = _load_ui_font(8, bold=True)
-    status_str = (toast_text or f'КПП {active_gear} · {GEAR_BY_NUM.get(active_gear, GEAR_BY_NUM[4])[2]}')[:20]
+    status_str = (toast_text or f'КПП {active_gear} · {GEAR_BY_NUM.get(active_gear, GEAR_BY_NUM[4])[2]}')[:23]
     st_rgb = _hex_rgb(toast_hex) if toast_hex.startswith('#') and len(toast_hex) == 7 else ((176, 232, 255) if dash_lit else (148, 163, 184))
     dr.text((12, 195), status_str, fill=(st_rgb[0], st_rgb[1], st_rgb[2], 255), font=f_st)
 
     micros = (
-        ('skills_toggle', 'Р−' if skills_open else 'Р+', (66, 133, 244), skills_open),
         ('reset', '⟲', (56, 189, 248), pinned),
         ('close', '×', (234, 67, 53), False),
     )

@@ -1,4 +1,4 @@
-"""Minimal Win32 SendInput & clipboard helper for GurenLagun IDE bridge."""
+"""Minimal Win32 SendInput & clipboard helper for GurenLagun Antigravity bridge."""
 from __future__ import annotations
 
 import ctypes

@@ -75,7 +75,7 @@ def _normalize_rects(rects: Optional[Sequence[Sequence[int]]]) -> List[Rect]:
 
 
 def _is_vscode_right_sidebar_title(title: str) -> bool:
-    """Return True only for explicit VS Code / right-sidebar IDE windows, not standalone Antigravity."""
+    """Return True only for explicit VS Code / right-sidebar host windows, not standalone Antigravity."""
     txt = str(title or "").strip()
     if not txt:
         return False

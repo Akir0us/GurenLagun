@@ -7,7 +7,7 @@ Features:
   mouse-dragged offsets (`dock_anchor`, `dock_dx`, `dock_dy`) in `data/buddies/pos_antigravity.json`.
 - Attached 8-bit `AntigravityQuickBar` (`WS_EX_NOACTIVATE`) toggled by `[⚡]` badge at his paws or
   LMB click on his Google `'G'` chest core: 1-click `/compact` (+ROM), `/boost` (+MAX), `/plan`,
-  `/goal`, `/grill-me`, `/learn`, 0-token modes (`SOLO`, `ОТК`, `MAX`, `ECO`, `ROM`), and 8 skills.
+  `/goal`, `/grill-me`, `/learn`, and 0-token modes (`SOLO`, `ОТК`, `MAX`, `ECO`, `ROM`).
 """
 from __future__ import annotations
 
@@ -108,10 +108,12 @@ else:
         antigravity_image,
     )
 
+from core import get_app_dir
+
 TRANSPARENT = '#ff00ff'
 WIN_W = SPRITE_SIZE
 WIN_H = SPRITE_SIZE + 22
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = get_app_dir()
 CONTROL_DATA_DIR = ROOT / 'data' / 'guren_lagun'
 POS_FILE_DEFAULT = ROOT / 'data' / 'pos_guren_lagun.json'
 QUIT_FLAG_DEFAULT = ROOT / 'data' / 'guren_lagun_quit.flag'
@@ -305,7 +307,6 @@ class AntigravityBuddyApp:
             self.root,
             on_slash=self._on_slash_cmd,
             on_mode=self._on_mode_cmd,
-            on_skill=self._on_skill_cmd,
             on_close=self._on_quick_bar_closed,
             on_move=self._on_quick_bar_moved,
             custom_pos=self.bar_pos,
@@ -1013,14 +1014,6 @@ class AntigravityBuddyApp:
             {'action': 'compact_rom', 'source': 'agy-autopilot'},
             'ПИЛОТ (ROM+Новый чат)',
         )
-
-    def _on_skill_cmd(self, skill_key: str) -> None:
-        spec = PRESET_MULTI_COMMANDS.get(skill_key)
-        if not spec:
-            return
-        def_preset, def_label, def_prompt = spec
-        pre = {'action': 'set_mode', 'preset': def_preset, 'source': 'agy-buddy'} if def_preset else None
-        self._on_slash_cmd(def_prompt, pre, def_label)
 
     def _current_img(
         self, frame: int = 0, jump_phase: float = 0.0, blink: bool = False,

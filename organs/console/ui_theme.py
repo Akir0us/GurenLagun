@@ -5,9 +5,12 @@ import os
 from pathlib import Path
 import tkinter as tk
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
-ICON_ICO = ROOT_DIR / 'assets' / 'icon.ico'
-ICON_PNG = ROOT_DIR / 'assets' / 'icon.png'
+from core import get_app_dir, get_resource_dir
+
+ROOT_DIR = get_app_dir()
+RES_DIR = get_resource_dir()
+ICON_ICO = (ROOT_DIR / 'assets' / 'icon.ico') if (ROOT_DIR / 'assets' / 'icon.ico').is_file() else (RES_DIR / 'assets' / 'icon.ico')
+ICON_PNG = (ROOT_DIR / 'assets' / 'icon.png') if (ROOT_DIR / 'assets' / 'icon.png').is_file() else (RES_DIR / 'assets' / 'icon.png')
 
 BG = '#121622'
 FG = '#e6edf3'

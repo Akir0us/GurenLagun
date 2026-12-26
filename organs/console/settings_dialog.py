@@ -65,7 +65,7 @@ def open_settings_window(
     _chk('Показывать аватар (чувачка)', avatar_var)
     _chk('Анимации и езда за курсором', anim_var)
     _chk('Всплывающие подсказки', tips_var)
-    _chk('Следовать за печатью в IDE', follow_var)
+    _chk('Следовать за печатью в Antigravity', follow_var)
     _chk('Проверять обновления на GitHub при старте', upd_var)
 
     rr = tk.Frame(form, bg=CARD)
@@ -78,7 +78,7 @@ def open_settings_window(
     tools.pack(fill='x', padx=14, pady=(6, 2))
     tk.Button(tools, text='🧭 Провайдеры / ЭКО+', command=lambda: open_routing_window(win),
               bg=CARD, fg=ACC, relief='flat', padx=10, pady=4, cursor='hand2').pack(side='left')
-    tk.Button(tools, text='📋 Логи и IDE', command=lambda: open_logs_window(win),
+    tk.Button(tools, text='📋 Логи Antigravity', command=lambda: open_logs_window(win),
               bg=CARD, fg=FG, relief='flat', padx=10, pady=4, cursor='hand2').pack(side='left', padx=6)
 
     status_var = tk.StringVar(value='Готово')

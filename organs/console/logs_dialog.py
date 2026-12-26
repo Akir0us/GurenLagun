@@ -1,4 +1,4 @@
-"""Live logs & IDE connection diagnostics window for GurenLagun."""
+"""Live logs & Antigravity connection diagnostics window for GurenLagun."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -7,12 +7,12 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 from typing import Optional
 
-from core import APP_TITLE, __version__
+from core import APP_TITLE, __version__, get_app_dir
 from core.settings import load_settings
 from organs.console.ui_theme import ACC, BG, CARD, FG, GREEN, MUTED, RED, apply_app_icon
 from organs.ide_bridge.agy_window_bridge import find_antigravity_window
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
+ROOT_DIR = get_app_dir()
 LOG_FILE_DEFAULT = ROOT_DIR / 'data' / 'guren_lagun.log'
 
 
@@ -28,7 +28,7 @@ def read_log_tail(log_path: Path, max_lines: int = 250) -> str:
 
 
 def open_logs_window(parent: tk.Misc, *, log_path: Optional[Path] = None) -> tk.Toplevel:
-    """Open live logs, IDE connection status, copy, and export-to-file window."""
+    """Open live logs, Antigravity connection status, copy, and export-to-file window."""
     target = Path(log_path) if log_path else LOG_FILE_DEFAULT
     win = tk.Toplevel(parent)
     win.title(f'{APP_TITLE} — Логи и диагностика')
@@ -40,7 +40,7 @@ def open_logs_window(parent: tk.Misc, *, log_path: Optional[Path] = None) -> tk.
 
     top = tk.Frame(win, bg=CARD, bd=1, relief='solid')
     top.pack(fill='x', padx=12, pady=(10, 6))
-    status_lbl = tk.Label(top, text='Проверка подключения к Antigravity IDE...', bg=CARD, fg=FG,
+    status_lbl = tk.Label(top, text='Проверка подключения к Antigravity...', bg=CARD, fg=FG,
                           font=('Segoe UI', 9, 'bold'), anchor='w')
     status_lbl.pack(fill='x', padx=10, pady=(6, 2))
     meta_lbl = tk.Label(top, text='', bg=CARD, fg=MUTED, font=('Segoe UI', 8), anchor='w')
@@ -66,10 +66,10 @@ def open_logs_window(parent: tk.Misc, *, log_path: Optional[Path] = None) -> tk.
         except Exception:
             hwnd, rect, fg = (0, None, False)
         if hwnd:
-            status_lbl.configure(text=f'● Antigravity IDE подключён (hwnd={hwnd}, active={fg})', fg=GREEN)
+            status_lbl.configure(text=f'● Antigravity подключён (hwnd={hwnd}, active={fg})', fg=GREEN)
             rect_txt = str(rect) if rect else '—'
         else:
-            status_lbl.configure(text='○ Antigravity IDE не найден (открой окно IDE)', fg=RED)
+            status_lbl.configure(text='○ Antigravity не найден (открой окно Antigravity)', fg=RED)
             rect_txt = '—'
         s = load_settings()
         meta_lbl.configure(

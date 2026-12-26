@@ -1,7 +1,7 @@
 {
   "name": "guren-lagun",
   "version": "0.3.0",
-  "description": "Open-source modular desktop companion & compact control deck for Antigravity IDE (Windows, MIT, disableable avatar/animations, live logs, routing hub, GitHub update checker).",
+  "description": "Open-source modular desktop companion & compact control deck for Antigravity (Windows, MIT, disableable avatar/animations, live logs, routing hub, GitHub update checker).",
   "license": "MIT",
   "repository": "https://github.com/Akir0us/GurenLagun",
   "skills": [

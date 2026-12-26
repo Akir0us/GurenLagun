@@ -7,7 +7,9 @@ from pathlib import Path
 import re
 from typing import Any, Dict, Protocol
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
+from core import get_resource_dir
+
+ROOT_DIR = get_resource_dir()
 PROFILES_DIR = ROOT_DIR / 'profiles'
 
 

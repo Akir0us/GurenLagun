@@ -1,7 +1,7 @@
-"""Controller logic for the standalone IDE Control Deck Organ.
+"""Controller logic for the standalone Antigravity Control Deck Organ.
 
 Optionally connects to an Antigravity hook plugin (set ``DECK_HOOKS_DIR`` to override)
-and uses a local JSON mailbox for queued deck prompts.
+and uses a local JSON state & mailbox so every gear and relay button works on any PC.
 """
 from __future__ import annotations
 
@@ -12,13 +12,15 @@ import time
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
+from core import get_app_dir
+
 
 class _LocalMailbox:
     """Minimal standalone JSON mailbox (zero organs.autonomy dependency)."""
     def __init__(self, path=None):
         import json as _j
         self._j = _j
-        self.path = Path(path) if path else Path(__file__).resolve().parents[2] / 'data' / 'mailbox.json'
+        self.path = Path(path) if path else get_app_dir() / 'data' / 'mailbox.json'
 
     def _load(self):
         if self.path.is_file():
@@ -53,14 +55,121 @@ try:
     import common as _agy_common
 except Exception:
     class _FallbackCommon:
+        """Standalone local state backend when external hook plugin is not installed."""
+
+        _STATE_FILE = get_app_dir() / 'data' / 'control_state.json'
+        _HANDOFF_FILE = get_app_dir() / 'tmp' / 'handoff.md'
+
+        @classmethod
+        def _read_state(cls) -> Dict[str, Any]:
+            if cls._STATE_FILE.is_file():
+                try:
+                    data = json.loads(cls._STATE_FILE.read_text(encoding='utf-8'))
+                    if isinstance(data, dict):
+                        return data
+                except Exception:
+                    pass
+            return {
+                'preset': 'eco-agents',
+                'solo_lock': False,
+                'otk_max': False,
+                'allow_browser_in_solo': True,
+                'allow_image_gen_in_solo': True,
+                'gear': 2,
+                'gear_id': 'norm',
+                'strict_flagship_coding_qa': False,
+            }
+
+        @classmethod
+        def _write_state(cls, data: Dict[str, Any]) -> Dict[str, Any]:
+            cls._STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+            cls._STATE_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+            return data
+
+        @classmethod
+        def get_control_mode(cls) -> Dict[str, Any]:
+            return cls._read_state()
+
+        @classmethod
+        def set_control_mode(
+            cls,
+            *,
+            solo_lock: Optional[bool] = None,
+            otk_max: Optional[bool] = None,
+            allow_browser_in_solo: Optional[bool] = None,
+            allow_image_gen_in_solo: Optional[bool] = None,
+            gear: Optional[int] = None,
+            gear_id: Optional[str] = None,
+            strict_flagship_coding_qa: Optional[bool] = None,
+            source: str = 'deck-organ',
+        ) -> Dict[str, Any]:
+            st = cls._read_state()
+            if solo_lock is not None:
+                st['solo_lock'] = bool(solo_lock)
+            if otk_max is not None:
+                st['otk_max'] = bool(otk_max)
+            if allow_browser_in_solo is not None:
+                st['allow_browser_in_solo'] = bool(allow_browser_in_solo)
+            if allow_image_gen_in_solo is not None:
+                st['allow_image_gen_in_solo'] = bool(allow_image_gen_in_solo)
+            if gear is not None:
+                st['gear'] = int(gear)
+            if gear_id is not None:
+                st['gear_id'] = str(gear_id)
+            if strict_flagship_coding_qa is not None:
+                st['strict_flagship_coding_qa'] = bool(strict_flagship_coding_qa)
+            st['source'] = str(source or 'deck-organ')
+            st['updated_at'] = time.strftime('%Y-%m-%dT%H:%M:%S')
+            return cls._write_state(st)
+
+        @classmethod
+        def build_auto_compact_capsule(
+            cls,
+            *,
+            transcript_path: str = '',
+            workspace_paths: Optional[list] = None,
+            conv_id: str = 'session',
+            out_path: str = '',
+        ) -> str:
+            target = Path(out_path) if out_path else cls._HANDOFF_FILE
+            target.parent.mkdir(parents=True, exist_ok=True)
+            stamp = time.strftime('%Y-%m-%d %H:%M:%S')
+            text = (
+                f'# HANDOFF CAPSULE ({stamp})\n'
+                f'- **Session:** `{conv_id}`\n'
+                f'- **Transcript:** `{transcript_path or "local"}`\n'
+                f'- **Workspaces:** {len(workspace_paths or [])}\n'
+                '- **Next:** Continue from the latest verified task state.\n'
+            )
+            target.write_text(text, encoding='utf-8')
+            return str(target)
+
         @staticmethod
-        def get_control_mode(): return {'preset': 'eco-agents', 'solo_lock': False, 'otk_max': False, 'gear': 2}
+        def reset_homeostat_telemetry() -> bool:
+            return True
+
         @staticmethod
-        def inspect_transcript_tail(_p): return {}
+        def detect_subagent_info(_p: str) -> Dict[str, Any]:
+            return {'is_subagent': False}
+
         @staticmethod
-        def get_model_profile(_m): return {'max_context_tokens': 512000, 'warn_tokens': 180000, 'critical_tokens': 260000, 'red_tokens': 340000, 'subagent_hard_brake_tokens': 250000}
+        def inspect_transcript_tail(_p: str) -> Dict[str, Any]:
+            return {}
+
         @staticmethod
-        def load_state(_n): return {}
+        def get_model_profile(_m: str) -> Dict[str, int]:
+            return {
+                'max_context_tokens': 512000,
+                'warn_tokens': 180000,
+                'critical_tokens': 260000,
+                'red_tokens': 340000,
+                'subagent_hard_brake_tokens': 250000,
+            }
+
+        @staticmethod
+        def load_state(_n: str) -> Dict[str, Any]:
+            return {}
+
     _agy_common = _FallbackCommon()  # type: ignore  # noqa: E402
 
 GEAR_SPECS: Dict[int, Dict[str, Any]] = {
@@ -189,91 +298,6 @@ PRESET_MULTI_COMMANDS: Dict[str, Tuple[str, str, str]] = {
         "",
         "🧠 /learn (Запомнить правило)",
         "/learn",
-    ),
-    "skill_engineering": (
-        "otk-max",
-        "🏗️ Скилл: Стройка ПТО",
-        (
-            "Переключи рабочий режим на скилл engineering + qa-auditor-critic: "
-            "все расчёты объёмов, смет и спецификаций строго через L0_CPU Python-скрипт с проверкой форматов."
-        ),
-    ),
-    "skill_analytics": (
-        "otk-max",
-        "🧬 Скилл: Аналитика / CV",
-        (
-            "Переключи рабочий режим на скилл analytics + qa-auditor-critic: "
-            "исследования, CV/метрики и гранты с защитой приватности Zero-PII и проверкой логической цепи."
-        ),
-    ),
-    "skill_dev": (
-        "",
-        "💻 Скилл: Dev / Host",
-        (
-            "Переключи рабочий режим на скилл dev-systems-fullstack: ведущий системный, fullstack и mobile-разработчик "
-            "(open-source host, умный дом, Python/Electron/WebSocket/SQLite/Kotlin, обязательные реальные автотесты)."
-        ),
-    ),
-    "skill_legal": (
-        "otk-max",
-        "⚖️ Скилл: Юрист / Контракты",
-        (
-            "Переключи рабочий режим на скилл legal-contracts: правовой аудит договоров, "
-            "требований приватности (Zero-PII), претензий и обязательств."
-        ),
-    ),
-    "skill_finance": (
-        "",
-        "💰 Скилл: Финансы / Маржа",
-        (
-            "Переключи рабочий режим на скилл finance-cashflow-analyst: расчёт кэшфлоу, долгов, маржинальности объектов, "
-            "налогов и грантовых бюджетов строго через L0_CPU Python-скрипт."
-        ),
-    ),
-    "skill_design": (
-        "",
-        "🎨 Скилл: Дизайн / UI",
-        (
-            "Переключи рабочий режим на скилл design-ui-visual: арт-дирекшн, UI/UX, пиксель-арт, афиши, "
-            "презентации и визуальная приёмка рендера."
-        ),
-    ),
-    "skill_hardware": (
-        "",
-        "⚡ Скилл: Щитки / CAD",
-        (
-            "Переключи рабочий режим на скилл hardware-electro-cad: электрощиты, расчёт нагрузок/ПУЭ, "
-            "3D-печать/STL и электроника."
-        ),
-    ),
-    "skill_brainstorm": (
-        "",
-        "💡 Скилл: Штурм / Стратег",
-        (
-            "Переключи рабочий режим на скилл brainstorm-strategist: продуктовый брейншторм, стыки проектов, "
-            "выбор стратегии и тезисы для переговоров."
-        ),
-    ),
-    "engineering_otk": (
-        "otk-max",
-        "🏗️ Инженерия: ОТК акта/сметы",
-        (
-            "Проведи двухступенчатый Flagship ОТК текущего инженерного документа строго на старшей модели: "
-            "(1) пересчитай все объёмы, расценки, НДС и итоги L0_CPU Python-скриптом (0% расчётов в уме); "
-            "(2) проверь точное соответствие требуемой форме отчётности и отсутствие расхождений; "
-            "(3) осмотри рендер каждой страницы глазами через read_file и выдай вердикт ОТК."
-        ),
-    ),
-    "analytics_otk": (
-        "otk-max",
-        "🧬 Аналитика / Грант: ОТК",
-        (
-            "Проведи двухступенчатый Flagship ОТК аналитических/грантовых материалов строго на старшей модели: "
-            "(1) проверь логическую цепь (Проблема → Цель → Задачи → Мероприятия → Результаты → Бюджет) "
-            "и пересчитай все статьи сметы L0_CPU Python-скриптом; "
-            "(2) проверь целостность сметы, типографику и соблюдение Zero-PII; "
-            "(3) осмотри рендер каждой страницы глазами через read_file и дай список правок."
-        ),
     ),
     "blind_qa": (
         "full-max",

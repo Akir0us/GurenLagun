@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from core import APP_REPO_DEFAULT
+from core import APP_REPO_DEFAULT, get_app_dir
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = get_app_dir()
 SETTINGS_FILE_DEFAULT = ROOT_DIR / 'data' / 'settings.json'
 
 

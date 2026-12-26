@@ -8,7 +8,9 @@ from typing import Any, Dict, Optional
 import urllib.error
 import urllib.request
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
+from core import get_app_dir
+
+ROOT_DIR = get_app_dir()
 ENV_FILE_DEFAULT = ROOT_DIR / '.env'
 ALLOWED_KEYS = ('OPENROUTER_API_KEY', 'OLLAMA_HOST', 'OLLAMA_MODEL', 'GEMINI_API_KEY', 'OPENAI_API_KEY')
 

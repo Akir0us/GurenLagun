@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core import APP_ID, APP_TITLE, __version__
+from core import APP_ID, APP_TITLE, __version__, get_app_dir
 from core.bus import SignalBus
 from core.config import BuildProfile, load_profile
 from core.settings import load_settings
@@ -22,7 +22,7 @@ from organs.autopilot.controller import execute_deck_action, get_deck_status
 from organs.ide_bridge.agy_window_bridge import find_antigravity_window, send_to_antigravity_input
 from organs.ide_bridge.monitors import get_all_monitors, pick_monitor
 
-LOG_FILE = ROOT / 'data' / 'guren_lagun.log'
+LOG_FILE = get_app_dir() / 'data' / 'guren_lagun.log'
 
 
 def _log(msg: str) -> None:
@@ -133,7 +133,6 @@ def _run_mini_deck(profile: BuildProfile, bus: SignalBus, monitor_mode: str, che
 
     bar = AntigravityQuickBar(
         root, on_slash=_on_slash, on_mode=_on_mode,
-        on_skill=lambda c: _on_slash(c, None, 'СКИЛЛ'),
         on_close=_on_close, on_gear=_on_gear,
         on_horn=lambda: _on_slash('Проверь статус и продолжи следующий шаг.', None, 'ГУДОК'),
         on_banana=lambda: _send_command('/banana ', submit=False, pre_action=None, label='BANANA',
@@ -177,7 +176,7 @@ def _run_mini_deck(profile: BuildProfile, bus: SignalBus, monitor_mode: str, che
 
 def main(argv: Optional[list[str]] = None) -> int:
     settings = load_settings()
-    p = argparse.ArgumentParser(description='GurenLagun — open-source пульт и компаньон для IDE')
+    p = argparse.ArgumentParser(description='GurenLagun — open-source пульт и компаньон для Antigravity')
     p.add_argument('--profile', default=None, choices=('full', 'mini_deck', 'headless'))
     p.add_argument('--menu', action='store_true')
     p.add_argument('--settings', action='store_true')

@@ -1,4 +1,4 @@
-"""Native Windows UI Automation (UIA) locator for Antigravity IDE chat composer & buttons.
+"""Native Windows UI Automation (UIA) locator for Antigravity chat composer & buttons.
 
 Locates the live `Message input` field and its surrounding composer/action buttons anywhere
 in `Antigravity.exe` regardless of layout (centered new chat, right/left sidebar, split pane,
